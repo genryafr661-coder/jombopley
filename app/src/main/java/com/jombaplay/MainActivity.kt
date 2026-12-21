@@ -103,7 +103,9 @@ fun JombaPlayApp() {
             withContext(Dispatchers.IO) {
                 loadScaledBitmap(context, Uri.parse(wallpaperUriStr!!))
             }
-        } else null
+        } else {
+            null
+        }
     }
 
     val wallpaperPicker = rememberLauncherForActivityResult(
@@ -115,7 +117,8 @@ fun JombaPlayApp() {
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
-            } catch (_: SecurityException) { }
+            } catch (_: SecurityException) {
+            }
             val uriString = uri.toString()
             wallpaperUriStr = uriString
             prefs.edit().putString(KEY_WALLPAPER, uriString).apply()
@@ -150,6 +153,7 @@ fun JombaPlayApp() {
                 override fun onIsPlayingChanged(playing: Boolean) {
                     isPlaying = playing
                 }
+
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                     currentIndex = currentMediaItemIndex
                 }
@@ -242,7 +246,11 @@ fun JombaPlayApp() {
                     }
                     Row {
                         IconButton(onClick = { showThemeSheet = true }) {
-                            Icon(Icons.Default.Palette, contentDescription = "Кастомизация", tint = accentColor)
+                            Icon(
+                                imageVector = Icons.Default.Palette,
+                                contentDescription = "Кастомизация",
+                                tint = accentColor
+                            )
                         }
                         IconButton(onClick = {
                             if (hasPermission) {
@@ -253,24 +261,40 @@ fun JombaPlayApp() {
                                 permissionLauncher.launch(permission)
                             }
                         }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Обновить", tint = Color.White)
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Обновить",
+                                tint = Color.White
+                            )
                         }
                     }
                 }
 
                 if (!hasPermission) {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Button(onClick = { permissionLauncher.launch(permission) }) {
                             Text("Разрешить доступ к музыке")
                         }
                     }
                 } else if (tracks.isEmpty()) {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text("Треки не найдены", color = Color.LightGray)
                     }
                 } else {
                     LazyColumn(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
                         contentPadding = PaddingValues(bottom = 8.dp)
                     ) {
                         itemsIndexed(tracks, key = { _, t -> t.id }) { index, track ->
@@ -334,7 +358,10 @@ fun JombaPlayApp() {
                             )
                             Slider(
                                 value = positionMs.toFloat().coerceIn(0f, durationMs.toFloat()),
-                                onValueChange = { player.seekTo(it.toLong()); positionMs = it.toLong() },
+                                onValueChange = {
+                                    player.seekTo(it.toLong())
+                                    positionMs = it.toLong()
+                                },
                                 valueRange = 0f..durationMs.toFloat()
                             )
                             Row(
@@ -343,22 +370,32 @@ fun JombaPlayApp() {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IconButton(onClick = { player.seekToPreviousMediaItem() }) {
-                                    Icon(Icons.Default.SkipPrevious, contentDescription = "Назад", tint = Color.White)
+                                    Icon(
+                                        imageVector = Icons.Default.SkipPrevious,
+                                        contentDescription = "Назад",
+                                        tint = Color.White
+                                    )
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 FilledIconButton(
                                     onClick = { if (player.isPlaying) player.pause() else player.play() },
-                                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = accentColor)
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = accentColor
+                                    )
                                 ) {
                                     Icon(
-                                        if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                         contentDescription = "Пауза / Плей",
                                         tint = Color.Black
                                     )
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 IconButton(onClick = { player.seekToNextMediaItem() }) {
-                                    Icon(Icons.Default.SkipNext, contentDescription = "Вперёд", tint = Color.White)
+                                    Icon(
+                                        imageVector = Icons.Default.SkipNext,
+                                        contentDescription = "Вперёд",
+                                        tint = Color.White
+                                    )
                                 }
                             }
                         }
@@ -399,7 +436,12 @@ fun JombaPlayApp() {
                             .padding(horizontal = 20.dp)
                             .padding(bottom = 28.dp)
                     ) {
-                        Text("Кастомизация", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(
+                            text = "Кастомизация",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
                         Spacer(Modifier.height(14.dp))
 
                         Text("Цвет акцента", color = Color.LightGray, fontSize = 13.sp)
@@ -425,27 +467,4 @@ fun JombaPlayApp() {
                             }
                         }
 
-                        Spacer(Modifier.height(12.dp))
-                        Text("Свой цвет (RGB)", color = Color.LightGray, fontSize = 12.sp)
-                        Slider(value = r, onValueChange = {
-                            r = it
-                            val c = Color(r.toInt(), g.toInt(), b.toInt()).toArgb()
-                            accentArgb = c
-                            prefs.edit().putInt(KEY_ACCENT, c).apply()
-                            JombaWidgetProvider.refreshAll(context)
-                        }, valueRange = 0f..255f)
-                        Slider(value = g, onValueChange = {
-                            g = it
-                            val c = Color(r.toInt(), g.toInt(), b.toInt()).toArgb()
-                            accentArgb = c
-                            prefs.edit().putInt(KEY_ACCENT, c).apply()
-                            JombaWidgetProvider.refreshAll(context)
-                        }, valueRange = 0f..255f)
-                        Slider(value = b, onValueChange = {
-                            b = it
-                            val c = Color(r.toInt(), g.toInt(), b.toInt()).toArgb()
-                            accentArgb = c
-                            prefs.edit().putInt(KEY_ACCENT, c).apply()
-                            JombaWidgetProvider.refreshAll(context)
-                        }, valueRange = 0f..255f)
-
+                        Spacer(Modifier.hei
