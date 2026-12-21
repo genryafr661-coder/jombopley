@@ -467,4 +467,161 @@ fun JombaPlayApp() {
                             }
                         }
 
-                        Spacer(Modifier.hei
+                                                Spacer(Modifier.height(12.dp))
+                        Text("Свой цвет (RGB)", color = Color.LightGray, fontSize = 12.sp)
+                        Slider(
+                            value = r,
+                            onValueChange = {
+                                r = it
+                                val c = Color(r.toInt(), g.toInt(), b.toInt()).toArgb()
+                                accentArgb = c
+                                prefs.edit().putInt(KEY_ACCENT, c).apply()
+                                JombaWidgetProvider.refreshAll(context)
+                            },
+                            valueRange = 0f..255f
+                        )
+                        Slider(
+                            value = g,
+                            onValueChange = {
+                                g = it
+                                val c = Color(r.toInt(), g.toInt(), b.toInt()).toArgb()
+                                accentArgb = c
+                                prefs.edit().putInt(KEY_ACCENT, c).apply()
+                                JombaWidgetProvider.refreshAll(context)
+                            },
+                            valueRange = 0f..255f
+                        )
+                        Slider(
+                            value = b,
+                            onValueChange = {
+                                b = it
+                                val c = Color(r.toInt(), g.toInt(), b.toInt()).toArgb()
+                                accentArgb = c
+                                prefs.edit().putInt(KEY_ACCENT, c).apply()
+                                JombaWidgetProvider.refreshAll(context)
+                            },
+                            valueRange = 0f..255f
+                        )
+
+                        Spacer(Modifier.height(10.dp))
+                        Text("Цвет фона (если без обоев)", color = Color.LightGray, fontSize = 13.sp)
+                        Spacer(Modifier.height(8.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(bgPresets) { c ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(c))
+                                        .border(
+                                            width = if (c == bgArgb) 3.dp else 1.dp,
+                                            color = if (c == bgArgb) accentColor else Color.DarkGray,
+                                            shape = CircleShape
+                                        )
+                                        .clickable {
+                                            bgArgb = c
+                                            prefs.edit().putInt(KEY_BG, c).apply()
+                                        }
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+                        Text("Обои из галереи", color = Color.LightGray, fontSize = 13.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(onClick = { wallpaperPicker.launch(arrayOf("image/*")) }) {
+                                Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Выбрать")
+                            }
+                            if (wallpaperUriStr != null) {
+                                OutlinedButton(onClick = {
+                                    wallpaperUriStr = null
+                                    prefs.edit().remove(KEY_WALLPAPER).apply()
+                                }) {
+                                    Text("Сбросить")
+                                }
+                            }
+                        }
+
+                        if (wallpaperUriStr != null) {
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = "Затемнение обоев: ${(wallpaperDim * 100).toInt()}%",
+                                color = Color.LightGray,
+                                fontSize = 12.sp
+                            )
+                            Slider(
+                                value = wallpaperDim,
+                                onValueChange = {
+                                    wallpaperDim = it
+                                    prefs.edit().putFloat(KEY_DIM, it).apply()
+                                },
+                                valueRange = 0f..0.9f
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fun loadScaledBitmap(context: Context, uri: Uri): ImageBitmap? {
+    return try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        }
+        var sample = 1
+        while (bounds.outWidth / sample > 1280 || bounds.outHeight / sample > 2400) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, opts)?.asImageBitmap()
+        }
+    } catch (_: Exception) {
+        null
+    }
+}
+
+fun loadLocalTracks(context: Context): List<AudioTrack> {
+    val result = mutableListOf<AudioTrack>()
+    val projection = arrayOf(
+        MediaStore.Audio.Media._ID,
+        MediaStore.Audio.Media.TITLE,
+        MediaStore.Audio.Media.ARTIST,
+        MediaStore.Audio.Media.DURATION
+    )
+    context.contentResolver.query(
+        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+        projection,
+        "${MediaStore.Audio.Media.IS_MUSIC} != 0",
+        null,
+        "${MediaStore.Audio.Media.TITLE} ASC"
+    )?.use { c ->
+        val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+        val titleCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+        val artistCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+        val durCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+        while (c.moveToNext()) {
+            val id = c.getLong(idCol)
+            result.add(
+                AudioTrack(
+                    id = id,
+                    title = c.getString(titleCol) ?: "Без названия",
+                    artist = c.getString(artistCol) ?: "Неизвестный",
+                    uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id),
+                    durationMs = c.getLong(durCol)
+                )
+            )
+        }
+    }
+    return result
+}
+
+fun formatTime(ms: Long): String {
+    val sec = (ms / 1000).coerceAtLeast(0)
+    return "%d:%02d".format(sec / 60, sec % 60)
+}
+
